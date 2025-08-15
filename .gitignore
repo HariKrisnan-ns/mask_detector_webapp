@@ -1,0 +1,7 @@
+maskenv/
+__pycache__/
+*.pyc
+db.sqlite3
+*.h5
+labels.txt
+.vscode/
