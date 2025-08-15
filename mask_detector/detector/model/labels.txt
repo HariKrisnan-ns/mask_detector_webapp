@@ -1,0 +1,3 @@
+0 With_Mask
+1 Without_Mask
+2 Random_Image

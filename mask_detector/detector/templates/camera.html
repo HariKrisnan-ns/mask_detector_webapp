@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Camera Mask Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-bl from-pink-50 to-blue-50 min-h-screen flex flex-col items-center justify-center">
+    <div class="bg-white p-8 rounded-xl shadow-lg text-center">
+        <h2 class="text-2xl font-semibold mb-4">Camera Mask Detection</h2>
+
+        <video id="video" width="320" height="240" autoplay class="rounded-lg shadow-lg"></video>
+        <img id="preview" style="display:none;" width="320" height="240" class="rounded-lg shadow-lg">
+
+        <canvas id="canvas" style="display:none;"></canvas>
+        <br>
+
+        <button id="capture" type="button" 
+            class="mt-4 px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg shadow-md transform hover:scale-105 transition">
+            📸 Capture
+        </button>
+
+        <form id="uploadForm" method="post" enctype="multipart/form-data" action="{% url 'predict_image' %}">
+            {% csrf_token %}
+            <input type="file" name="image" id="imageFile" style="display:none;">
+            <button type="submit" style="display:none;" id="submitBtn" 
+                class="mt-4 px-6 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg shadow-md transform hover:scale-105 transition">
+                ✅ Submit
+            </button>
+        </form>
+
+        {% if message %}
+            <div class="mt-6 p-4 rounded-lg border {{ color_class }}">
+                <h3 class="text-lg font-semibold">{{ message }}</h3>
+            </div>
+        {% endif %}
+
+
+        <button onclick="location.href='{% url 'home' %}'" 
+            class="mt-4 px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded-lg shadow">
+            ⬅ Back Home
+        </button>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const preview = document.getElementById('preview');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('capture');
+        const submitBtn = document.getElementById('submitBtn');
+        const imageFileInput = document.getElementById('imageFile');
+
+        let stream;
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(s => {
+                stream = s;
+                video.srcObject = stream;
+            });
+
+        captureBtn.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0);
+
+            stream.getTracks().forEach(track => track.stop());
+
+            const imageUrl = canvas.toDataURL('image/jpeg');
+            preview.src = imageUrl;
+            preview.style.display = 'block';
+            video.style.display = 'none';
+
+            fetch(imageUrl)
+                .then(res => res.blob())
+                .then(blob => {
+                    const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
+                    const dataTransfer = new DataTransfer();
+                    dataTransfer.items.add(file);
+                    imageFileInput.files = dataTransfer.files;
+                });
+
+            submitBtn.style.display = 'inline-block';
+        });
+    </script>
+</body>
+</html>
